@@ -2,7 +2,6 @@
 
 ![Dependencies](https://img.shields.io/badge/runtime%20dependencies-none-brightgreen.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-darkred.svg)
-![Rust](https://img.shields.io/badge/rust-egui-orange.svg)
 
 A native desktop program for the 7-Zip console version (`7zz` / `7z` / `7z.exe`), written in Rust. It opens like any normal archive program, with no browser and no web server, and it can add **right-click entries to your file manager** (Extract here, Extract to folder, Add to archive…), like WinRAR, WinZip or 7-Zip on Windows.
 
