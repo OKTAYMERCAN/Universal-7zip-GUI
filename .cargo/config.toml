@@ -1,0 +1,3 @@
+[alias]
+# `cargo docs` builds and opens the documentation including private items
+docs = "doc --document-private-items --no-deps --open"

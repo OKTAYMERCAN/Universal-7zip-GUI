@@ -1,28 +1,58 @@
-//! In-app file/folder picker (no GTK/portal dependency, identical on every OS).
+//! In-app file and folder picker (no GTK or desktop-portal dependency, identical on every OS).
+//!
+//! A [`Picker`] is a small state machine that draws itself into any [`egui::Ui`] – the program
+//! shows it inside a separate dialog window – and reports the user's decision as a
+//! [`PickResult`] from [`Picker::show`]. It offers an editable address bar, parent / home
+//! buttons, hidden-file toggle, "new folder", single or multiple selection and (Windows) a drive
+//! list.
+//!
+//! The module also exports the painted folder / file icons that the archive browser reuses, since
+//! the bundled fonts contain no emoji glyphs.
 use crate::i18n::I18n;
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
+/// What the user may choose.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum PickMode {
+    /// Exactly one file.
     File,
+    /// Exactly one folder.
     Dir,
+    /// Any number of files and folders.
     Multi,
+    /// A folder and a new file name typed in the picker (save as); the result is the full path.
+    Save,
 }
+/// Which part of the program asked for the picker, so the answer can be routed back to it.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum PickTarget {
+    /// "Open archive" in the main window.
     OpenArchive,
+    /// Destination folder of the extract dialog.
     ExtractDest,
+    /// Files and folders to add in the create dialog.
     CreateItems,
+    /// Output folder of the create dialog.
     CreateOutDir,
+    /// Files for the checksum window.
     HashDisk,
+    /// Where to save the raw text of the benchmark.
+    BenchSave,
+    /// Files to add to the archive open in the main window.
+    ArchiveAdd,
 }
+/// Outcome reported by [`Picker::show`] once the user has decided.
 pub enum PickResult {
+    /// The dialog was cancelled.
     Cancel,
+    /// A single file or folder was chosen.
     Path(PathBuf),
+    /// Several entries chosen, each as `(path, is_dir)`.
     Multi(Vec<(PathBuf, bool)>),
 }
 
+/// One row of the folder listing.
 struct PEntry {
     name: String,
     full: PathBuf,
@@ -30,22 +60,39 @@ struct PEntry {
     size: Option<u64>,
 }
 
+/// State of one picker dialog; create with [`Picker::new`], draw with [`Picker::show`] every frame.
 pub struct Picker {
+    /// Heading shown at the top.
     pub title: String,
+    /// Selection mode.
     pub mode: PickMode,
+    /// Who asked for the picker; returned to the caller unchanged.
     pub target: PickTarget,
+    /// File name being typed in [`PickMode::Save`].
+    name: String,
+    /// Folder currently listed.
     cur: String,
+    /// Text of the editable address bar.
     addr: String,
+    /// Sorted listing of `cur` (folders first).
     entries: Vec<PEntry>,
+    /// Folder the "up" button leads to; `None` at the root.
     parent: Option<String>,
+    /// Show dot-files.
     hidden: bool,
+    /// Selection in [`PickMode::Multi`].
     selected: Vec<(PathBuf, bool)>,
+    /// Selected file in [`PickMode::File`].
     sel_file: Option<PathBuf>,
+    /// Message of the last failed navigation or folder creation.
     error: Option<String>,
+    /// Name being typed for a new folder, `None` when that box is closed.
     newname: Option<String>,
+    /// Folder to list on the next frame (navigation is deferred so the listing never changes mid-draw).
     to_load: Option<String>,
 }
 
+/// Lists the existing drive letters (`C:\`, `D:\` …) on Windows.
 #[cfg(windows)]
 fn drives() -> Vec<PathBuf> {
     #[link(name = "kernel32")]
@@ -56,25 +103,54 @@ fn drives() -> Vec<PathBuf> {
     (0..26).filter(|i| mask & (1 << i) != 0).map(|i| PathBuf::from(format!("{}:\\", (b'A' + i as u8) as char))).collect()
 }
 
-/// Small painted folder / file icon (the bundled fonts have no emoji glyphs).
-pub fn paint_icon(ui: &mut egui::Ui, dir: bool) {
-    let (ir, _) = ui.allocate_exact_size(egui::vec2(16.0, 14.0), egui::Sense::hover());
-    if dir {
-        let col = egui::Color32::from_rgb(232, 184, 74);
-        ui.painter().rect_filled(egui::Rect::from_min_size(ir.min + egui::vec2(0.0, 1.0), egui::vec2(7.0, 4.0)), 1.0, col);
-        ui.painter().rect_filled(egui::Rect::from_min_max(ir.min + egui::vec2(0.0, 3.0), ir.max), 2.0, col);
-    } else {
-        let pr = egui::Rect::from_min_max(ir.min + egui::vec2(2.0, 0.0), ir.max - egui::vec2(2.0, 0.0));
-        ui.painter().rect(pr, 1.5, ui.visuals().extreme_bg_color, egui::Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
+/// Painted folder icon that fits `r` (the bundled fonts have no emoji glyphs).
+pub fn paint_folder(p: &egui::Painter, r: egui::Rect) {
+    let col = egui::Color32::from_rgb(232, 184, 74);
+    let dark = egui::Color32::from_rgb(205, 156, 52);
+    let (w, h) = (r.width(), r.height());
+    p.rect_filled(egui::Rect::from_min_size(r.min + egui::vec2(0.0, h * 0.06), egui::vec2(w * 0.45, h * 0.3)), h * 0.08, dark);
+    p.rect_filled(egui::Rect::from_min_max(r.min + egui::vec2(0.0, h * 0.2), r.max), h * 0.1, col);
+}
+
+/// Painted document icon (paper with a folded corner) that fits `r`.
+pub fn paint_file(p: &egui::Painter, r: egui::Rect) {
+    let paper = egui::Color32::from_rgb(228, 232, 240);
+    let edge = egui::Color32::from_rgb(120, 128, 142);
+    let fold = egui::Color32::from_rgb(168, 176, 192);
+    let (w, h) = (r.width(), r.height());
+    let l = r.min.x + w * 0.14;
+    let rr = r.max.x - w * 0.14;
+    let (t, b) = (r.min.y, r.max.y);
+    let c = (rr - l) * 0.36;
+    let pts = vec![egui::pos2(l, t), egui::pos2(rr - c, t), egui::pos2(rr, t + c), egui::pos2(rr, b), egui::pos2(l, b)];
+    p.add(egui::Shape::convex_polygon(pts, paper, egui::Stroke::new(1.0, edge)));
+    p.add(egui::Shape::convex_polygon(vec![egui::pos2(rr - c, t), egui::pos2(rr - c, t + c), egui::pos2(rr, t + c)], fold, egui::Stroke::new(1.0, edge)));
+    if h >= 28.0 {
+        for k in 0..3 {
+            let y = t + h * (0.5 + 0.14 * k as f32);
+            p.line_segment([egui::pos2(l + (rr - l) * 0.2, y), egui::pos2(rr - (rr - l) * 0.2, y)], egui::Stroke::new(1.5, fold));
+        }
     }
 }
 
+/// Small painted icon (folder or file) sized for one row of a list.
+pub fn paint_icon(ui: &mut egui::Ui, dir: bool) {
+    let (ir, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
+    if dir {
+        paint_folder(ui.painter(), ir.shrink2(egui::vec2(0.0, 1.0)));
+    } else {
+        paint_file(ui.painter(), ir);
+    }
+}
+
+/// The user's home folder (`HOME` / `USERPROFILE`), or `/` if unknown.
 pub fn home_dir() -> PathBuf {
     let k = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     std::env::var_os(k).map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
 impl Picker {
+    /// Creates a picker that opens in `start`, or in the home folder if `start` is empty or missing.
     pub fn new(title: String, mode: PickMode, target: PickTarget, start: &str) -> Picker {
         let mut s = start.to_string();
         if s.is_empty() || !Path::new(&s).exists() {
@@ -84,6 +160,7 @@ impl Picker {
             title,
             mode,
             target,
+            name: String::new(),
             cur: String::new(),
             addr: String::new(),
             entries: vec![],
@@ -97,10 +174,19 @@ impl Picker {
         }
     }
 
+    /// A "save as" picker: opens in `start` with `name` in the file name box.
+    pub fn new_save(title: String, target: PickTarget, start: &str, name: &str) -> Picker {
+        let mut p = Picker::new(title, PickMode::Save, target, start);
+        p.name = name.to_string();
+        p
+    }
+
+    /// The folder being listed, so the caller can remember it as the next starting point.
     pub fn current_dir(&self) -> &str {
         &self.cur
     }
 
+    /// Lists `raw` (a path, `~` or the Windows pseudo path `@drives`) into `entries`; on failure keeps the old listing and sets `error`.
     fn load(&mut self, raw: &str) {
         self.error = None;
         self.sel_file = None;
@@ -163,6 +249,7 @@ impl Picker {
         self.addr = self.cur.clone();
     }
 
+    /// Draws the picker into `ui` and returns `Some` once the user confirmed or cancelled.
     pub fn show(&mut self, ui: &mut egui::Ui, tr: &I18n) -> Option<PickResult> {
         if let Some(p) = self.to_load.take() {
             self.load(&p);
@@ -238,6 +325,8 @@ impl Picker {
                                 toggle = Some(idx);
                             } else if self.mode == PickMode::File {
                                 pick_file = Some(idx);
+                            } else if self.mode == PickMode::Save {
+                                self.name = e.name.clone();
                             }
                         }
                         if r.double_clicked() && !e.dir && self.mode == PickMode::File {
@@ -272,7 +361,7 @@ impl Picker {
                 ui.horizontal(|ui| {
                     ui.label(tr.t("newFolderTitle"));
                     ui.add(egui::TextEdit::singleline(&mut name).desired_width(200.0));
-                    if ui.button(tr.t("create")).clicked() && !name.trim().is_empty() {
+                    if ui.button(tr.t("create")).clicked() && crate::core::valid_file_name(&name) {
                         create = true;
                     }
                 });
@@ -287,8 +376,17 @@ impl Picker {
                     self.newname = Some(name);
                 }
             }
+            if self.mode == PickMode::Save {
+                ui.horizontal(|ui| {
+                    ui.label(tr.t("fileName"));
+                    let r = ui.add(egui::TextEdit::singleline(&mut self.name).desired_width(f32::INFINITY));
+                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && crate::core::valid_file_name(&self.name) && !self.cur.is_empty() {
+                        result = Some(PickResult::Path(Path::new(&self.cur).join(self.name.trim())));
+                    }
+                });
+            }
             ui.horizontal(|ui| {
-                if self.mode == PickMode::Dir && ui.button(tr.t("newFolder")).clicked() {
+                if matches!(self.mode, PickMode::Dir | PickMode::Save) && ui.button(tr.t("newFolder")).clicked() {
                     self.newname = Some(String::new());
                 }
                 if self.mode == PickMode::Multi && !self.selected.is_empty() {
@@ -299,6 +397,11 @@ impl Picker {
                         PickMode::Dir => {
                             if ui.add_enabled(!self.cur.is_empty(), egui::Button::new(tr.t("selectFolder"))).clicked() {
                                 result = Some(PickResult::Path(PathBuf::from(&self.cur)));
+                            }
+                        }
+                        PickMode::Save => {
+                            if ui.add_enabled(!self.cur.is_empty() && crate::core::valid_file_name(&self.name), egui::Button::new(tr.t("btnSave"))).clicked() {
+                                result = Some(PickResult::Path(Path::new(&self.cur).join(self.name.trim())));
                             }
                         }
                         PickMode::File => {

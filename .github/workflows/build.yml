@@ -76,9 +76,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Work out the tag
         id: tag
+        env:
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            echo "name=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [[ "$REF" == refs/tags/* ]]; then
+            echo "name=$REF_NAME" >> "$GITHUB_OUTPUT"
           else
             echo "name=v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
           fi
@@ -90,8 +93,9 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.name }}
         run: |
-          gh release create "${{ steps.tag.outputs.name }}" dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Universal 7-Zip GUI ${{ steps.tag.outputs.name }}" --notes "Native Rust version (egui) with file manager right-click integration.
+          gh release create "$TAG" dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Universal 7-Zip GUI $TAG" --notes "Native Rust version (egui) with file manager right-click integration.
 
           Put the original 7-Zip console files (7zz / 7z / 7z.exe) next to the program. 7-Zip is not bundled, so updating it is just copying the new files over the old ones.
 

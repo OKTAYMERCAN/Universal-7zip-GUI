@@ -5,25 +5,36 @@
 
 A native desktop program for the 7-Zip console version (`7zz` / `7z` / `7z.exe`), written in Rust. It opens like any normal archive program, with no browser and no web server, and it can add **right-click entries to your file manager** (Extract here, Extract to folder, Add to archive…), like WinRAR, WinZip or 7-Zip on Windows.
 
-This is the native (Rust) version. The earlier Python/browser version is kept in the [`old version`](old%20version/) folder of this repository. Same windows, same options, same 7 languages. The compression itself is still done by 7-Zip, so the packing speed is exactly the speed of 7-Zip; what you gain is a fast-starting program of a few MB, no Python, and the file manager integration.
+This is the native (Rust) version. The earlier Python/browser version is kept in the [`old version`](old%20version/) folder of this repository. Same windows, same options, 8 languages. The compression itself is still done by 7-Zip, so the packing speed is exactly the speed of 7-Zip; what you gain is a fast-starting program of a few MB, no Python, and the file manager integration.
 
 7-Zip stays a separate, replaceable part: put the 7-Zip files in the same folder as the program, and to update, drop the new release over the old files. The program never has to change.
 
 ## 🚀 Key Features
 
 * ✅ **Native window:** One executable, no runtime, no browser. Starts instantly and uses little memory.
-* ✅ **Right-click integration:** `Extract files…`, `Extract here`, `Extract to "folder"`, `Test archive`, `Add to archive…`, `Add to "….7z"`, `Add to "….zip"` and `Checksum`, installed per user with one button (Settings) or `u7zgui install-shell`. No administrator rights.
+* ✅ **Right-click integration:** `Extract files…`, `Extract here` (into a folder named after the archive, so nothing is scattered; an archive that consists of one folder or one single file is extracted as it is; **Settings → "Extract here" puts the files into a folder** can be switched off to extract them loosely into the archive's own folder), `Extract to "folder"`, `Test archive`, `Add to archive…`, `Add to "….7z"`, `Add to "….zip"` and `Checksum`, installed per user with one button (Settings) or `u7zgui install-shell`. No administrator rights.
 * ✅ **Modular 7-Zip:** Looks for 7-Zip next to the program first, then in `PATH` and the usual install folders.
 * ✅ **All packing formats:** 7z, zip, tar, gzip, bzip2, xz and wim, plus `tar.gz`, `tar.bz2` and `tar.xz`. Opens and extracts everything else 7-Zip can read (RAR, ISO, CAB, VHD, DMG and many more).
 * ✅ **"Add to Archive" window:** Compression level and method (LZMA2, LZMA, PPMd, BZip2, Deflate, Deflate64, Copy), dictionary size, word size, solid block size, CPU threads, memory limit, split to volumes, extra parameters, update mode, path mode, SFX, shared files (Windows), delete after compression. Choices follow the selected format and method.
-* ✅ **Encryption:** Password with confirmation and show/hide, AES-256 or ZipCrypto, encrypted file names for 7z.
+* ✅ **Encryption:** Password with confirmation and show/hide, AES-256 or ZipCrypto, encrypted file names for 7z. On Linux and macOS the password is handed to 7-Zip through its standard input, so it never appears in the process list (`ps`); on Windows 7-Zip only accepts it on the command line. 7-Zip itself accepts only ASCII passwords for zip.
 * ✅ **Progress window:** Elapsed and remaining time, files, total size, speed, processed, compressed size, ratio, plus Background, Pause and Cancel. Right-click actions show only this window and close themselves when finished (they stay open with the log if something fails).
-* ✅ **Archive browser:** Folder tree with sizes, double-click a file to open it with the default program, right-click a row for Extract / Test / Info.
-* ✅ **Drag and drop:** Drop archives or files on the window and choose: open, extract here, extract to a folder, extract with options, add to the open archive, add to a new archive or quick `.7z` / `.zip`. Drop files onto the "Add to archive" window to add them, or a folder onto the "Extract" window to set the destination. (Dragging items *out* of the archive list into the file manager is not possible with this GUI toolkit; use Extract or the right-click menu.)
+* ✅ **Archive browser:** Folder tree with sizes, double-click a file to open it with the default program. The columns can be **reordered by dragging their titles** and **shown or hidden with a right-click on the title row** like in 7-Zip File Manager (CRC, method, created, accessed, comment and host OS are available besides size, packed size, modified, attributes and encrypted; the choice is remembered). Files dropped on a folder row (list view) or folder tile (icon view) are added to that folder, which is highlighted while you drag, and a horizontal scroll bar appears when the window is too narrow.
+* ✅ **Manage the open archive (7z, zip, tar, wim, tar.gz, tar.bz2, tar.xz):** The right-click menu offers Open, Extract files…, Add files…, Rename, Delete, Test (the selected items, or the whole archive when nothing is selected, like 7-Zip File Manager), Copy path, Select all and Info (`Del` deletes, `F2` renames; the rename box has the name without its extension selected). Files dropped onto the window are added straight to the open archive, **into the folder under the mouse pointer** (the window says "Into: /folder/" while you drag; without a folder it is the top level; "Add files…" uses the selected folder). New files are compressed with 7-Zip's default settings; existing data is not recompressed. In a *solid* 7z, deleting makes 7-Zip compress the affected block again (slow for big archives; the confirmation says so). `tar.gz`, `tar.bz2` and `tar.xz` are unpacked to a temporary `.tar` so that you see and edit the files inside, and compressed back into the same file afterwards (Settings → "Show compressed tar files as the .tar file inside" turns this off and shows the single `.tar` as before). Other formats (RAR, ISO …) are read-only.
+* ✅ **Real defaults in the "Add to archive" dialog:** boxes left on *Auto* show what 7-Zip will use for the chosen format, method and level (e.g. *Auto (64 MB)* dictionary, *Auto (64)* word size, *Auto (16 GB)* solid block at Ultra; they change with the level, like in 7-Zip on Windows).
+* ✅ **Portable settings:** Your choices (theme, language, view, columns, tar and extract-here options) are saved in `u7zgui-settings.json` **next to the program**. If that folder is not writable (for example below `/usr/bin` or `C:\Program Files`) the per-user config folder is used instead, and settings from older versions are picked up from there.
+* ✅ **Drag and drop:** Drop files on a window with an editable archive open and they are added to that archive at once. Drop archives (or files with no archive open) and choose: open, extract here, extract to a folder, extract with options, add to the open archive (into the folder under the pointer, shown in the button), add to a new archive or quick `.7z` / `.zip`. Drop files onto the "Add to archive" window to add them, or a folder onto the "Extract" window to set the destination. 
+* ✅ **Drag out of the archive (Linux, Wayland):** Select one or more files or folders in the archive list and drag them onto the desktop or into a file manager window: they are extracted to a temporary folder first and then handed over through the Wayland data-device protocol (`text/uri-list`). Dropping files *onto* the window works the same way. This is implemented natively (`src/wldnd.rs`) because the windowing library has no Wayland drag and drop. On Windows and macOS use *Extract* or the right-click menu.
+* ✅ **Icon view:** Settings → View → *Icons* shows the archive like a file manager (big icons, double-click a folder to enter it). The default is the list/tree.
+* ✅ **Right-click dialogs are single windows:** *Add to archive*, *Extract files…* and *Checksum* from the file manager show only that window, no empty main window behind it.
 * ✅ **Separate, movable windows:** Every dialog opens as its own window that you can move, resize and place on another screen.
-* ✅ **Archive properties, checksums (CRC32, CRC64, SHA-1, SHA-256, BLAKE2sp…) and a benchmark** with live ratings, like the Windows 7-Zip.
+* ✅ **Archive properties, checksums (CRC32, CRC64, SHA-1, SHA-256, BLAKE2sp…) and a benchmark**, laid out like the Windows 7-Zip:
+  * *Benchmark:* dictionary size, threads and number of passes; memory use, elapsed time and `passes done / passes`; **Current** and **Resulting** rows for compressing and decompressing (speed, CPU usage, rating / usage, rating in GIPS), the total rating, the CPU frequency lines and the per-pass table. The raw console output stays available in a collapsible section, and once a run has ended or was stopped it can be **saved to a text file** (or copied).
+  * *Checksum:* the name of the file (or the number of items), its size and one row per algorithm, each with a copy button (all text in the program's windows can also be selected with the mouse and copied with Ctrl+C; message and properties windows have a Copy button too); for several files the digests of every file are listed below.
+  * *Test:* the progress window, then a result box with archives, packed size, files, size and "There are no errors".
+  * *Properties:* the file on disk (name, location, size, created / modified / accessed, permissions), the archive (type, method, solid, blocks, headers size, comment, methods used, created on) and the contents (sizes, ratio, folders, files, encrypted files, oldest / newest / largest file).
 * ✅ **Themes:** System (follows light/dark automatically, the default), Light, Dark and a pure `#000000` OLED theme.
-* ✅ **7 languages:** English, Türkçe, Deutsch, Français, Español, Русский and 简体中文, selected automatically from the system language.
+* ✅ **8 languages:** English, Türkçe, Deutsch, Français, Español, Русский, 简体中文 and 日本語, selected automatically from the system language.
+* ✅ **Every script is readable:** file names and texts in Chinese, Japanese and Korean show correctly even on a computer without such fonts, because a compact Noto Sans CJK subset (about 10 000 Han characters, kana, Hangul; SIL OFL, see `assets/fonts`) is built in. Fonts found on the computer are used first (also for Arabic, Hebrew, Thai and Devanagari); characters that no font has are shown as boxes.
 * ✅ **Private by design:** No network access at all. Settings are a tiny JSON file in your user config folder.
 
 ## 💻 Usage
@@ -32,9 +43,9 @@ This is the native (Rust) version. The earlier Python/browser version is kept in
 
 **Linux**
 
-1. Download the `Linux x86-64` archive from [7-zip.org](https://www.7-zip.org/) and extract it into the same folder as `u7zgui` (it contains `7zz`), or install `7zip` / `p7zip-full` with your package manager
+1. Download the `Linux x86-64` archive (the current version is **7-Zip 26.06**; the program is tested with it; other recent versions work too) from [7-zip.org](https://www.7-zip.org/) and extract it into the same folder as `u7zgui` (it contains `7zz`), or install `7zip` / `p7zip-full` with your package manager
 2. Run `./u7zgui`
-3. Settings → **Add right-click menu entries**. Supported: Dolphin (KDE), Nemo, Nautilus and Caja (Scripts menu), Thunar and an "Open with" launcher. Restart the file manager once.
+3. Settings → **Add right-click menu entries**. Supported: Dolphin (KDE), Nemo, Nautilus and Caja (Scripts menu; tested with Nautilus 46 and 49, Dolphin 23.08 and Plasma 6 Dolphin 25.08), Thunar and an "Open with" launcher. Restart the file manager once.
 
 **Windows**
 
@@ -64,16 +75,21 @@ u7zgui install-shell | uninstall-shell
 
 **Updating 7-Zip:** extract the new release into the same folder and overwrite the old files.
 
-Notes: 7-Zip itself is not included and is not part of this repository. Developed and tested on Linux with 7-Zip 23.01. The Windows and macOS code paths (registry entries, Quick Actions, priority and pause calls) are written but have **not been tested yet**; the GitHub Actions workflow compiles all three systems. `gzip`, `bzip2` and `xz` hold a single file only, so for folders choose `tar.gz`, `tar.bz2` or `tar.xz`. Opening a `tar.*` file shows the inner `.tar`, which you extract and open in a second step. For Chinese the program loads a system CJK font; if none is installed the text shows as boxes.
+Notes: The program is **Wayland first**: it runs natively on Wayland and does not force X11. X11 is only a fallback for sessions without Wayland; there, dropping files onto the window works through the windowing library but dragging files *out* of the archive is not available. Drag and drop was verified with two instances in a headless sway session, not yet with every desktop's file manager. 7-Zip itself is not included and is not part of this repository. Developed and tested on Linux with 7-Zip 23.01. The Windows and macOS code paths (registry entries, Quick Actions, priority and pause calls) are written but have **not been tested yet**; the GitHub Actions workflow compiles all three systems. `gzip`, `bzip2` and `xz` hold a single file only, so for folders choose `tar.gz`, `tar.bz2` or `tar.xz`. Opening a `tar.*` file shows the files inside the tar (switch it off in Settings to see the `.tar` itself). For Chinese the program loads a system CJK font; if none is installed the text shows as boxes.
 
 ## 🛠️ Build
 
 ```
 cargo build --release      # needs Rust; on Linux also libxkbcommon, wayland and X11 development packages
 cargo test --release       # uses the real 7-Zip if it is found
+cargo docs                 # builds the API documentation (rustdoc) and opens it: cargo doc --document-private-items --no-deps --open
 ```
 
-GUI: [egui](https://github.com/emilk/egui) / eframe. Everything else is the standard library plus `regex`, `serde_json`, `png` and `libc`.
+GUI: [egui](https://github.com/emilk/egui) / eframe. Wayland drag and drop: [`wayland-client`](https://github.com/Smithay/wayland-rs). Everything else is the standard library plus `regex`, `serde_json`, `png`, `libc` and `egui_extras`. The full list with licences is also shown in the program: **Settings → Built with**.
+
+**Version 2.0** was written, tested and documented together with **Claude (Sonnet 5.5)**, an AI assistant by Anthropic, and OKTAY MERCAN; Claude is listed in **Settings → Built with** as well.
+
+The source code is documented for rustdoc: run `cargo docs` (or `cargo doc --document-private-items --no-deps --open`) and start at the `u7zgui` crate page, which has an architecture overview and a module table.
 
 ## 📸 Screenshots
 

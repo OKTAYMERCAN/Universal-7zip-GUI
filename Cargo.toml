@@ -1,10 +1,17 @@
 [package]
 name = "u7zgui"
-version = "1.1.0"
+version = "2.0.0"
 edition = "2024"
+description = "Native desktop GUI (egui) for the 7-Zip console version, with file manager integration and Wayland drag and drop"
+license = "GPL-3.0-only"
+repository = "https://github.com/OKTAYMERCAN/Universal-7zip-GUI"
+readme = "README.md"
+keywords = ["7zip", "archive", "gui", "egui", "wayland"]
+categories = ["gui", "compression"]
+authors = ["Oktay Mercan"]
 
 [dependencies]
-eframe = { version = "0.37.0", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+eframe = { version = "0.37.0", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 egui_extras = { version = "0.37.0", default-features = false }
 libc = "0.2.191"
 png = "0.18.1"
@@ -15,3 +22,9 @@ serde_json = "1.0.154"
 lto = "thin"
 strip = true
 panic = "abort"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# native Wayland drag and drop (winit 0.30 has none); the same versions winit uses
+wayland-client = "0.31"
+wayland-backend = { version = "0.3", features = ["client_system"] }
+raw-window-handle = "0.6"
