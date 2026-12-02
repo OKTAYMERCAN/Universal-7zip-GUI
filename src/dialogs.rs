@@ -303,6 +303,8 @@ pub struct BenchDlg {
     passes: u32,
     /// Number of passes of the run that was started last (shown as "5 / 10").
     last_passes: u32,
+    /// Dictionary exponent of the run that was started last (its rows are the ones shown).
+    last_dict: u32,
     /// CPU name shown in the footer line.
     cpu: String,
     /// Installed memory as text such as `"16000 MB"`, empty if unknown.
@@ -1904,7 +1906,8 @@ impl App {
             self.ctx.request_repaint_after(Duration::from_millis(200));
         }
         let lines = b.job.as_ref().map(|j| j.lines()).unwrap_or_default();
-        let data = parse_bench(&lines);
+        let mut data = parse_bench(&lines);
+        data.keep_dict(b.last_dict);
         let (el, rc) = b.job.as_ref().map(|j| { let s = j.snapshot(); (s.el, s.rc) }).unwrap_or((0.0, None));
         let thr_max = self.sys.threads.max(1);
         let mut act = 0; // 1 start 2 stop 3 close 4 save the raw text
@@ -2084,6 +2087,7 @@ impl App {
                     j.cancel();
                 }
                 b.last_passes = b.passes;
+                b.last_dict = b.dict_log;
                 b.job = Some(Job::start(&b.sz.exe, bench_args(b.threads, b.dict_log, b.passes), JobOpts { use_pty: !IS_WIN, ..Default::default() }));
                 true
             }
@@ -2205,13 +2209,13 @@ impl App {
             }
             ui.add_space(4.0);
             egui::CollapsingHeader::new(tr.t("builtWith")).default_open(std::env::var("U7Z_TECH").is_ok()).show(ui, |ui| {
-                egui::Grid::new("tech_grid").num_columns(3).spacing([12.0, 3.0]).show(ui, |ui| {
+                egui::Grid::new("tech_grid").num_columns(2).spacing([12.0, 3.0]).show(ui, |ui| {
                     for (name, url, what, lic) in TECH {
                         if ui.add(egui::Link::new(*name)).on_hover_text(*url).clicked() {
                             open_url(url);
                         }
-                        ui.label(*what);
-                        ui.weak(*lic);
+                        // description and licence in one wrapping label, so nothing is cut off
+                        ui.add(egui::Label::new(format!("{what} ({lic})")).wrap());
                         ui.end_row();
                     }
                 });
@@ -2277,7 +2281,7 @@ impl BenchDlg {
         let threads = sys.threads.max(1);
         let dict_log: u32 = std::env::var("U7Z_BENCH_DICT").ok().and_then(|v| v.parse().ok()).unwrap_or(24);
         let job = Some(Job::start(&sz.exe, bench_args(threads, dict_log, 10), JobOpts { use_pty: !IS_WIN, ..Default::default() }));
-        BenchDlg { sz, job, threads, dict_log, passes: 10, last_passes: 10, cpu: sys.cpu.clone(), ram: sys.ram_mb.map(|m| format!("{m} MB")).unwrap_or_default(), os: format!("{} {}", sys.os, sys.arch) }
+        BenchDlg { sz, job, threads, dict_log, passes: 10, last_passes: 10, last_dict: dict_log, cpu: sys.cpu.clone(), ram: sys.ram_mb.map(|m| format!("{m} MB")).unwrap_or_default(), os: format!("{} {}", sys.os, sys.arch) }
     }
 }
 

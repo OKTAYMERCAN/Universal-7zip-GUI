@@ -28,18 +28,19 @@ This is the native (Rust) version. The earlier Python/browser version is kept in
 * ✅ **Right-click dialogs are single windows:** *Add to archive*, *Extract files…* and *Checksum* from the file manager show only that window, no empty main window behind it.
 * ✅ **Separate, movable windows:** Every dialog opens as its own window that you can move, resize and place on another screen.
 * ✅ **Archive properties, checksums (CRC32, CRC64, SHA-1, SHA-256, BLAKE2sp…) and a benchmark**, laid out like the Windows 7-Zip:
-  * *Benchmark:* dictionary size, threads and number of passes; memory use, elapsed time and `passes done / passes`; **Current** and **Resulting** rows for compressing and decompressing (speed, CPU usage, rating / usage, rating in GIPS), the total rating, the CPU frequency lines and the per-pass table. The raw console output stays available in a collapsible section, and once a run has ended or was stopped it can be **saved to a text file** (or copied).
+  * *Benchmark:* dictionary size, threads and number of passes; memory use, elapsed time and `passes done / passes`; **Current** and **Resulting** rows for compressing and decompressing (speed, CPU usage, rating / usage, rating in GIPS), the total rating, the CPU frequency lines and the per-pass table. The raw console output stays available in a collapsible section, and once a run has ended or was stopped it can be **saved to a text file** (or copied). With 7-Zip 24 and newer, which tests every size up to the chosen one in each pass, only the rows of the chosen dictionary size are counted and averaged; the raw output shows everything.
   * *Checksum:* the name of the file (or the number of items), its size and one row per algorithm, each with a copy button (all text in the program's windows can also be selected with the mouse and copied with Ctrl+C; message and properties windows have a Copy button too); for several files the digests of every file are listed below.
   * *Test:* the progress window, then a result box with archives, packed size, files, size and "There are no errors".
   * *Properties:* the file on disk (name, location, size, created / modified / accessed, permissions), the archive (type, method, solid, blocks, headers size, comment, methods used, created on) and the contents (sizes, ratio, folders, files, encrypted files, oldest / newest / largest file).
 * ✅ **Themes:** System (follows light/dark automatically, the default), Light, Dark and a pure `#000000` OLED theme.
 * ✅ **8 languages:** English, Türkçe, Deutsch, Français, Español, Русский, 简体中文 and 日本語, selected automatically from the system language.
 * ✅ **Every script is readable:** file names and texts in Chinese, Japanese and Korean show correctly even on a computer without such fonts, because a compact Noto Sans CJK subset (about 10 000 Han characters, kana, Hangul; SIL OFL, see `assets/fonts`) is built in. Fonts found on the computer are used first (also for Arabic, Hebrew, Thai and Devanagari); characters that no font has are shown as boxes.
-* ✅ **Private by design:** No network access at all. Settings are a tiny JSON file in your user config folder.
+* ✅ **Private by design:** No network access at all. Settings are a tiny JSON file (`u7zgui-settings.json`, next to the program or in your user config folder).
+* ✅ **Careful with what comes out of an archive:** temporary folders are private to your user with unpredictable names; a file opened from an archive loses its execute permission first and programs, scripts and shortcuts (exe, bat, sh, desktop, lnk, jar…) are never started, their folder is shown instead; file names typed into the program cannot leave the chosen folder; names with `*`, `?`, `[`, a leading `-` or `@` are passed to 7-Zip safely.
 
 ## 💻 Usage
 
-[!NOTE] Download the Linux program from the [Releases](../../releases) page (Windows and macOS builds come from the **Actions** artifacts, or build it yourself with `cargo build --release`), and put a copy of the original 7-Zip console program next to it. 7-Zip is not bundled: you add the official files yourself, so updating 7-Zip is just copying the new files over the old ones.
+[!NOTE] Download the archive for your system from the [Releases](../../releases) page (Linux x86-64 `.tar.gz`, macOS arm64 and x86-64 `.tar.gz`, Windows x86-64 `.zip`; each contains only the program), or build it yourself with `cargo build --release`. Put a copy of the original 7-Zip console program next to it. 7-Zip is not bundled: you add the official files yourself, so updating 7-Zip is just copying the new files over the old ones. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 **Linux**
 
@@ -113,6 +114,9 @@ The source code is documented for rustdoc: run `cargo docs` (or `cargo doc --doc
 
 (Checksum information)
 <img src="screenshots/checksum.png" alt="Checksum information">
+
+(Test result)
+<img src="screenshots/test_result.png" alt="Test result">
 
 (Benchmark)
 <img src="screenshots/benchmark.png" alt="Benchmark">

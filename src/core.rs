@@ -1861,8 +1861,8 @@ pub fn recompress_args(kind: &str, out: &Path, tar: &Path) -> Vec<String> {
 }
 
 /// Builds the benchmark command (`b <passes> -mmt=<threads> -md<dict_log>`): `passes` passes with one
-/// dictionary of 2^`dict_log` bytes, like the 7-Zip benchmark window. (Written `-md=24` 7-Zip
-/// would run every size from 2^18 up to it in each pass.)
+/// dictionary of 2^`dict_log` bytes, like the 7-Zip benchmark window. 7-Zip 24 and newer still
+/// prints the smaller sizes below it in every pass (see [`BenchData::keep_dict`]).
 pub fn bench_args(threads: u32, dict_log: u32, passes: u32) -> Vec<String> {
     vec!["b".into(), format!("-mmt={threads}"), format!("-md{dict_log}"), passes.to_string()]
 }
@@ -2564,6 +2564,28 @@ pub struct BenchData {
     pub ram_total: Option<u64>,
 }
 
+impl BenchData {
+    /// Keeps only the rows of the dictionary size `log` (and, once 7-Zip has printed its
+    /// averages, recomputes `avr` and `tot` from those rows). 7-Zip 24 and newer runs every size
+    /// from a minimum up to the one asked for in each pass (`-md24`: 22, 23 and 24), so one
+    /// pass is several rows and only the last of them is the size the user chose. Output with
+    /// one size per pass, or without any row of that size, is left as it is.
+    pub fn keep_dict(&mut self, log: u32) {
+        let only: Vec<BenchRow> = self.rows.iter().filter(|r| r.dict == log).cloned().collect();
+        if only.is_empty() || only.len() == self.rows.len() {
+            return;
+        }
+        self.rows = only;
+        if self.avr.is_some() {
+            let n = self.rows.len() as u64;
+            let mean = |f: &dyn Fn(&BenchRow) -> [u64; 4]| -> [u64; 4] { std::array::from_fn(|i| self.rows.iter().map(|r| f(r)[i]).sum::<u64>() / n) };
+            let (c, d) = (mean(&|r| r.c), mean(&|r| r.d));
+            self.avr = Some((c, d));
+            self.tot = Some([(c[1] + d[1]) / 2, (c[2] + d[2]) / 2, (c[3] + d[3]) / 2]);
+        }
+    }
+}
+
 /// Parses the lines of `7z b` into [`BenchData`]; unknown lines are ignored.
 pub fn parse_bench(lines: &[String]) -> BenchData {
     static ROW: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d+):\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+\|\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$").unwrap());
@@ -3099,5 +3121,20 @@ mod tests {
         assert!(re.is_match(&a.file_name().unwrap().to_string_lossy()) && re.is_match(&b.file_name().unwrap().to_string_lossy()));
         let _ = std::fs::remove_dir(&a);
         let _ = std::fs::remove_dir(&b);
+    }
+    #[test]
+    fn bench_keeps_chosen_dictionary() {
+        let text = "22:  100  200  300  400  |  10  20  30  40\n23:  110  210  310  410  |  11  21  31  41\n24:  120  220  320  420  |  12  22  32  42\n22:  100  200  300  400  |  10  20  30  40\n23:  110  210  310  410  |  11  21  31  41\n24:  140  240  340  440  |  14  24  34  44\nAvr:  1 2 3 4 | 5 6 7 8\nTot:  1 2 3";
+        let lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+        let mut d = parse_bench(&lines);
+        assert_eq!(d.rows.len(), 6);
+        d.keep_dict(24);
+        assert_eq!(d.rows.len(), 2);
+        assert_eq!(d.avr.unwrap().0, [130, 230, 330, 430]);
+        assert_eq!(d.tot.unwrap(), [(230 + 23) / 2, (330 + 33) / 2, (430 + 43) / 2]);
+        // output with one size per pass, or without the size asked for, stays as it is
+        let mut e = parse_bench(&lines[..3].to_vec());
+        e.keep_dict(30);
+        assert_eq!(e.rows.len(), 3);
     }
 }
