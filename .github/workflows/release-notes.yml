@@ -1,0 +1,28 @@
+name: Release notes
+
+# Puts CHANGELOG.md into the release notes of the version in Cargo.toml.
+# Runs when the changelog changes, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update the release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAG="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$REPO" --notes-file CHANGELOG.md
+          else
+            echo "No release $TAG yet; the notes are used when it is created."
+          fi

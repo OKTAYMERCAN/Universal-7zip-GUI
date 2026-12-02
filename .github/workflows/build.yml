@@ -3,6 +3,8 @@ name: Build
 on:
   push:
     branches: [main]
+    # a change of the changelog only updates the release notes (release-notes.yml), no rebuild
+    paths-ignore: [CHANGELOG.md]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -95,9 +97,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.tag.outputs.name }}
         run: |
-          gh release create "$TAG" dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Universal 7-Zip GUI $TAG" --notes "Native Rust version (egui) with file manager right-click integration.
-
-          Put the original 7-Zip console files (7zz / 7z / 7z.exe) next to the program. 7-Zip is not bundled, so updating it is just copying the new files over the old ones.
-
-          Linux and macOS: extract the .tar.gz (keeps the executable bit). Windows: extract the .zip. Then Settings -> Add right-click menu entries.
-          The Windows and macOS builds have been compiled by this workflow but not tested yet."
+          gh release create "$TAG" dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Universal 7-Zip GUI $TAG" --notes-file CHANGELOG.md
