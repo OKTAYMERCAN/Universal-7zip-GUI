@@ -95,34 +95,43 @@ The source code is documented for rustdoc: run `cargo docs` (or `cargo doc --doc
 ## 📸 Screenshots
 
 (Light theme)
-<img src="screenshots/main_light.png" alt="Main window, light theme">
+<img src="screenshots/main_light.png" alt="Main window, light theme"> 
 
+<br>
 (Pure Black OLED theme)
-<img src="screenshots/main_oled.png" alt="Main window, OLED theme">
+<img src="screenshots/main_oled.png" alt="Main window, OLED theme">  
 
+<br>
 (Add to Archive)
-<img src="screenshots/add_dialog.png" alt="Add to Archive window">
+<img src="screenshots/add_dialog.png" alt="Add to Archive window">  
 
+<br>
 (Progress, as shown by the right-click actions)
-<img src="screenshots/progress.png" alt="Progress window">
+<img src="screenshots/progress.png" alt="Progress window">  
 
+<br>
 (Drop choice)
-<img src="screenshots/drop_dialog.png" alt="Drop choice window">
+<img src="screenshots/drop_dialog.png" alt="Drop choice window">  
 
+<br>
 (Archive properties)
-<img src="screenshots/properties.png" alt="Archive properties">
+<img src="screenshots/properties.png" alt="Archive properties">  
 
+<br>
 (Checksum information)
-<img src="screenshots/checksum.png" alt="Checksum information">
+<img src="screenshots/checksum.png" alt="Checksum information">  
 
+<br>
 (Test result)
-<img src="screenshots/test_result.png" alt="Test result">
+<img src="screenshots/test_result.png" alt="Test result">  
 
+<br>
 (Benchmark)
-<img src="screenshots/benchmark.png" alt="Benchmark">
+<img src="screenshots/benchmark.png" alt="Benchmark">  
 
+<br>
 (Settings and About)
-<img src="screenshots/settings.png" alt="Settings and About">
+<img src="screenshots/settings.png" alt="Settings and About">  
 
 ## 📄 License
 
