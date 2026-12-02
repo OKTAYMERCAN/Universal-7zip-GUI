@@ -5,7 +5,7 @@
 
 A native desktop program for the 7-Zip console version (`7zz` / `7z` / `7z.exe`), written in Rust. It opens like any normal archive program, with no browser and no web server, and it can add **right-click entries to your file manager** (Extract here, Extract to folder, Add to archive…), like WinRAR, WinZip or 7-Zip on Windows.
 
-This is the native (Rust) version. The earlier Python/browser version is kept in the [`old version`](old%20version/) folder of this repository. Same windows, same options, 8 languages. The compression itself is still done by 7-Zip, so the packing speed is exactly the speed of 7-Zip; what you gain is a fast-starting program of a few MB, no Python, and the file manager integration.
+This is the native (Rust) version; it replaces the earlier Python/browser version (1.x, still available in the git history and the v1.0.0 / v1.1.0 tags). Same windows, same options, 8 languages. The compression itself is still done by 7-Zip, so the packing speed is exactly the speed of 7-Zip; what you gain is a fast-starting program of a few MB, no Python, and the file manager integration.
 
 7-Zip stays a separate, replaceable part: put the 7-Zip files in the same folder as the program, and to update, drop the new release over the old files. The program never has to change.
 
@@ -76,7 +76,7 @@ u7zgui install-shell | uninstall-shell
 
 **Updating 7-Zip:** extract the new release into the same folder and overwrite the old files.
 
-Notes: The program is **Wayland first**: it runs natively on Wayland and does not force X11. X11 is only a fallback for sessions without Wayland; there, dropping files onto the window works through the windowing library but dragging files *out* of the archive is not available. Drag and drop was verified with two instances in a headless sway session, not yet with every desktop's file manager. 7-Zip itself is not included and is not part of this repository. Developed and tested on Linux with 7-Zip 23.01. The Windows and macOS code paths (registry entries, Quick Actions, priority and pause calls) are written but have **not been tested yet**; the GitHub Actions workflow compiles all three systems. `gzip`, `bzip2` and `xz` hold a single file only, so for folders choose `tar.gz`, `tar.bz2` or `tar.xz`. Opening a `tar.*` file shows the files inside the tar (switch it off in Settings to see the `.tar` itself). For Chinese the program loads a system CJK font; if none is installed the text shows as boxes.
+Notes: The program is **Wayland first**: it runs natively on Wayland and does not force X11. X11 is only a fallback for sessions without Wayland; there, dropping files onto the window works through the windowing library but dragging files *out* of the archive is not available. Drag and drop was verified with two instances in a headless sway session, not yet with every desktop's file manager. 7-Zip itself is not included and is not part of this repository. Developed and tested on Linux with 7-Zip 26.06. The Windows and macOS code paths (registry entries, Quick Actions, priority and pause calls) are written but have **not been tested yet**; the GitHub Actions workflow compiles all three systems. `gzip`, `bzip2` and `xz` hold a single file only, so for folders choose `tar.gz`, `tar.bz2` or `tar.xz`. Opening a `tar.*` file shows the files inside the tar (switch it off in Settings to see the `.tar` itself). For Chinese the program loads a system CJK font; if none is installed the text shows as boxes.
 
 ## 🛠️ Build
 
