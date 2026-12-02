@@ -97,4 +97,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.tag.outputs.name }}
         run: |
+          # A "[release]" push for a version that already has a release replaces that
+          # release (files, tag and notes) with this build, so a corrected 2.0.0 does
+          # not need a new version number. Pushing a version tag never replaces one.
+          if [[ "${{ github.ref }}" != refs/tags/* ]] && gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release delete "$TAG" --repo "${{ github.repository }}" --yes --cleanup-tag
+          fi
           gh release create "$TAG" dist/* --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Universal 7-Zip GUI $TAG" --notes-file CHANGELOG.md
